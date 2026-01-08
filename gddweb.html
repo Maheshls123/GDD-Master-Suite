@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GDD Master Suite</title>
+    
+    <!-- 1. Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- 3. Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 4. jsPDF for PDF Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        /* Custom Scrollbar & Dark Theme Base */
+        body { background-color: #020617; color: #f8fafc; }
+        .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+        .scrollbar-thin::-webkit-scrollbar-track { background: #0f172a; }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .animate-fadeIn { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ICON COMPONENTS (Inline SVGs) ---
+        const IconWrapper = ({ children, size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{children}</svg>
+        );
+
+        const Icons = {
+            BookOpen: (p) => <IconWrapper {...p}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></IconWrapper>,
+            Calendar: (p) => <IconWrapper {...p}><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></IconWrapper>,
+            Bot: (p) => <IconWrapper {...p}><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></IconWrapper>,
+            Save: (p) => <IconWrapper {...p}><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></IconWrapper>,
+            Download: (p) => <IconWrapper {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></IconWrapper>,
+            Upload: (p) => <IconWrapper {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></IconWrapper>,
+            Plus: (p) => <IconWrapper {...p}><path d="M5 12h14"/><path d="M12 5v14"/></IconWrapper>,
+            Trash2: (p) => <IconWrapper {...p}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></IconWrapper>,
+            CheckCircle: (p) => <IconWrapper {...p}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></IconWrapper>,
+            AlertCircle: (p) => <IconWrapper {...p}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></IconWrapper>,
+            Lightbulb: (p) => <IconWrapper {...p}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2 1.5-3.5A6 6 0 0 0 6 8c0 1 .5 2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></IconWrapper>,
+            Gamepad2: (p) => <IconWrapper {...p}><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/></IconWrapper>,
+            Layout: (p) => <IconWrapper {...p}><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="3" x2="21" y1="9" y2="9"/><line x1="9" x2="9" y1="21" y2="9"/></IconWrapper>,
+            FileText: (p) => <IconWrapper {...p}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></IconWrapper>,
+            ImageIcon: (p) => <IconWrapper {...p}><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></IconWrapper>,
+            ChevronRight: (p) => <IconWrapper {...p}><path d="m9 18 6-6-6-6"/></IconWrapper>,
+            ChevronDown: (p) => <IconWrapper {...p}><path d="m6 9 6 6 6-6"/></IconWrapper>,
+            Monitor: (p) => <IconWrapper {...p}><rect width="20" height="14" x="2" y="3" rx="2" ry="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></IconWrapper>,
+            Music: (p) => <IconWrapper {...p}><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></IconWrapper>,
+            DollarSign: (p) => <IconWrapper {...p}><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></IconWrapper>,
+            MapIcon: (p) => <IconWrapper {...p}><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></IconWrapper>,
+            XCircle: (p) => <IconWrapper {...p}><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></IconWrapper>,
+            X: (p) => <IconWrapper {...p}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></IconWrapper>,
+            Copy: (p) => <IconWrapper {...p}><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></IconWrapper>,
+            RefreshCw: (p) => <IconWrapper {...p}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></IconWrapper>,
+            Sparkles: (p) => <IconWrapper {...p}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></IconWrapper>,
+            Settings: (p) => <IconWrapper {...p}><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></IconWrapper>,
+            Key: (p) => <IconWrapper {...p}><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></IconWrapper>
+        };
+
+        const defaultApiKey = ""; // Intentionally empty for user input
+
+        const GDD_SECTIONS = [
+            {
+                id: 'overview',
+                title: '1. Executive Summary',
+                icon: Icons.FileText,
+                fields: [
+                    { id: 'title', label: 'Game Title', type: 'text', placeholder: 'e.g. Neon Horizon' },
+                    { id: 'company', label: 'Company/Team Name', type: 'text', placeholder: 'e.g. Level Up Studios' },
+                    { id: 'genre', label: 'Genre', type: 'text', placeholder: 'e.g. RPG, FPS, Puzzle' },
+                    { id: 'targetAudience', label: 'Target Audience', type: 'textarea', placeholder: 'Demographics, Psychographics, Core gamer types...' },
+                    { id: 'hook', label: 'The Hook (USP)', type: 'textarea', placeholder: 'What makes this game unique? The "X-Factor".' },
+                    { id: 'conceptArt', label: 'Concept Art Gallery (Unlimited)', type: 'image-gallery' },
+                ]
+            },
+            {
+                id: 'gameplay',
+                title: '2. Gameplay & Mechanics',
+                icon: Icons.Gamepad2,
+                fields: [
+                    { id: 'coreLoop', label: 'Core Gameplay Loop', type: 'textarea', placeholder: 'Spawn -> Fight -> Loot -> Upgrade -> Repeat' },
+                    { id: 'mechanics', label: 'Key Mechanics', type: 'textarea', placeholder: 'Combat system, movement physics, crafting...' },
+                    { id: 'controls', label: 'Controls Scheme', type: 'textarea', placeholder: 'Input mapping for Keyboard/Gamepad...' },
+                    { id: 'mechanicsDiagram', label: 'Mechanics Flowchart / Diagram', type: 'image' },
+                    { id: 'progression', label: 'Progression & Unlocks', type: 'textarea', placeholder: 'Skill trees, Leveling curves, item rarity...' },
+                    { id: 'difficulty', label: 'Difficulty Curve', type: 'textarea', placeholder: 'How does the challenge scale?' },
+                ]
+            },
+            {
+                id: 'story',
+                title: '3. Story & Characters',
+                icon: Icons.BookOpen,
+                fields: [
+                    { id: 'synopsis', label: 'Story Synopsis', type: 'textarea', placeholder: 'The main plot arc, beginning, middle, and end...' },
+                    { id: 'world', label: 'World Building & Lore', type: 'textarea', placeholder: 'History, Geography, Factions, Politics...' },
+                    { id: 'characters', label: 'Character Roster', type: 'textarea', placeholder: 'Protagonist, Antagonist, NPCs...' },
+                    { id: 'characterArt', label: 'Main Character Design', type: 'image' },
+                    { id: 'dialogue', label: 'Dialogue Style', type: 'textarea', placeholder: 'Full voice acting, text boxes, gibberish...' },
+                ]
+            },
+            {
+                id: 'levels',
+                title: '4. Level Design & World',
+                icon: Icons.MapIcon,
+                fields: [
+                    { id: 'environment', label: 'Environment List', type: 'textarea', placeholder: 'Forest, Cyber-city, Space Station...' },
+                    { id: 'levelFlow', label: 'Level Flow / Structure', type: 'textarea', placeholder: 'Linear, Open World, Hub-based...' },
+                    { id: 'mapDesign', label: 'World Map / Level Layout', type: 'image' },
+                    { id: 'encounters', label: 'Encounter Design', type: 'textarea', placeholder: 'Enemy placement philosophy, trap types...' },
+                ]
+            },
+            {
+                id: 'ui',
+                title: '5. Interface (UI/UX)',
+                icon: Icons.Monitor,
+                fields: [
+                    { id: 'hud', label: 'HUD Elements', type: 'textarea', placeholder: 'Health bars, ammo counters, minimap...' },
+                    { id: 'menus', label: 'Menu Flow', type: 'textarea', placeholder: 'Main Menu -> Options -> Credits...' },
+                    { id: 'uiMockup', label: 'UI Wireframe / Mockup', type: 'image' },
+                    { id: 'accessibility', label: 'Accessibility Features', type: 'textarea', placeholder: 'Colorblind modes, remapping, subtitles...' },
+                ]
+            },
+            {
+                id: 'audio',
+                title: '6. Audio & SFX',
+                icon: Icons.Music,
+                fields: [
+                    { id: 'musicStyle', label: 'Music Direction', type: 'textarea', placeholder: 'Genre, tempo, adaptive music systems...' },
+                    { id: 'sfxList', label: 'Key SFX List', type: 'textarea', placeholder: 'Weapon sounds, UI clicks, footsteps...' },
+                    { id: 'voiceActing', label: 'Voice Acting Requirements', type: 'textarea', placeholder: 'Cast size, languages...' },
+                ]
+            },
+            {
+                id: 'technical',
+                title: '7. Technical & Assets',
+                icon: Icons.Layout,
+                fields: [
+                    { id: 'engine', label: 'Game Engine', type: 'text', placeholder: 'Unity, Unreal 5, Godot, Custom...' },
+                    { id: 'platforms', label: 'Target Platforms', type: 'text', placeholder: 'PC, PS5, Switch, Mobile...' },
+                    { id: 'artStyle', label: 'Art Style Description', type: 'textarea', placeholder: 'Low Poly, Pixel Art, Photorealistic...' },
+                    { id: 'optimization', label: 'Optimization Targets', type: 'textarea', placeholder: '60 FPS on mid-range PC, Mobile battery life...' },
+                ]
+            },
+            {
+                id: 'monetization',
+                title: '8. Business & Monetization',
+                icon: Icons.DollarSign,
+                fields: [
+                    { id: 'model', label: 'Monetization Model', type: 'text', placeholder: 'Premium, F2P, Subscription...' },
+                    { id: 'dlc', label: 'DLC / Updates Plan', type: 'textarea', placeholder: 'Roadmap for post-launch content...' },
+                    { id: 'marketing', label: 'Marketing Strategy', type: 'textarea', placeholder: 'Social media, streamers, festivals...' },
+                ]
+            }
+        ];
+
+        const LoadingSpinner = () => (
+            <div className="flex gap-1 items-center">
+                <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '0s' }}></div>
+                <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+            </div>
+        );
+
+        const MarkdownRenderer = ({ content }) => {
+            const formatText = (text) => {
+                if (!text) return '';
+                let formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                formatted = formatted.replace(/```([\s\S]*?)```/g, '<div class="bg-slate-950 p-3 rounded-lg my-2 font-mono text-xs text-emerald-400 border border-slate-700 whitespace-pre-wrap">$1</div>');
+                formatted = formatted.replace(/`([^`]+)`/g, '<code class="bg-slate-700 px-1 py-0.5 rounded text-xs font-mono">$1</code>');
+                formatted = formatted.replace(/^### (.*$)/gm, '<h3 class="text-lg font-bold text-indigo-300 mt-2 mb-1">$1</h3>');
+                formatted = formatted.replace(/^## (.*$)/gm, '<h2 class="text-xl font-bold text-indigo-400 mt-3 mb-2">$1</h2>');
+                formatted = formatted.replace(/^\* (.*$)/gm, '<li class="ml-4 list-disc marker:text-indigo-500">$1</li>');
+                formatted = formatted.replace(/^- (.*$)/gm, '<li class="ml-4 list-disc marker:text-indigo-500">$1</li>');
+                formatted = formatted.replace(/\n/g, '<br />');
+                return formatted;
+            };
+            return <div dangerouslySetInnerHTML={{ __html: formatText(content) }} className="leading-relaxed" />;
+        };
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('editor');
+            const [gddData, setGddData] = useState({});
+            const [logo, setLogo] = useState(null);
+            const [tasks, setTasks] = useState([
+                { id: 1, title: 'Draft Executive Summary', status: 'todo' },
+                { id: 2, title: 'Design Main Character', status: 'in-progress' },
+            ]);
+            const [taskModal, setTaskModal] = useState({ isOpen: false, status: null });
+            const [newTaskTitle, setNewTaskTitle] = useState('');
+            const [aiChat, setAiChat] = useState([
+                { role: 'model', text: "Hey developer! 🚀 I'm your AI Creative Director. \n\n⚠️ **Important:** To use AI, click the Settings (⚙️) icon and paste your Gemini API Key.\n\nThen ask me to:\n* **Brainstorm** mechanics.\n* **Critique** your loop.\n* **Draft** lore.\n\nWhat are we building today? 🎮" }
+            ]);
+            const [aiInput, setAiInput] = useState('');
+            const [isGenerating, setIsGenerating] = useState(false);
+            const [expandedSection, setExpandedSection] = useState('overview');
+            const [notification, setNotification] = useState(null);
+            const [isError, setIsError] = useState(false);
+            
+            // --- Settings State ---
+            const [showSettings, setShowSettings] = useState(false);
+            const [userApiKey, setUserApiKey] = useState('');
+
+            useEffect(() => {
+                try {
+                    const savedGDD = localStorage.getItem('gdd_data_v3');
+                    const savedTasks = localStorage.getItem('gdd_tasks');
+                    const savedLogo = localStorage.getItem('gdd_logo');
+                    const savedKey = localStorage.getItem('gdd_api_key');
+                    
+                    if (savedGDD) setGddData(JSON.parse(savedGDD));
+                    if (savedTasks) setTasks(JSON.parse(savedTasks));
+                    if (savedLogo) setLogo(savedLogo);
+                    if (savedKey) setUserApiKey(savedKey);
+                } catch (e) { console.error("Error loading data", e); }
+            }, []);
+
+            useEffect(() => {
+                try {
+                    localStorage.setItem('gdd_data_v3', JSON.stringify(gddData));
+                    localStorage.setItem('gdd_tasks', JSON.stringify(tasks));
+                    if (logo) localStorage.setItem('gdd_logo', logo);
+                    localStorage.setItem('gdd_api_key', userApiKey);
+                } catch (e) {
+                    if (e.name === 'QuotaExceededError') {
+                        showNotification("Storage Full! Images are too large.", true);
+                    }
+                }
+            }, [gddData, tasks, logo, userApiKey]);
+
+            const handleInputChange = (sectionId, fieldId, value) => {
+                setGddData(prev => ({ ...prev, [sectionId]: { ...(prev[sectionId] || {}), [fieldId]: value } }));
+            };
+
+            const handleLogoUpload = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    if (file.size > 2000000) return showNotification("Logo too large! Keep under 2MB.", true);
+                    const reader = new FileReader();
+                    reader.onloadend = () => { setLogo(reader.result); showNotification("Logo uploaded! 🎨"); };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const handleSectionImageUpload = (sectionId, fieldId, e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    if (file.size > 2000000) return showNotification("Image too large! Keep under 2MB.", true);
+                    const reader = new FileReader();
+                    reader.onloadend = () => { handleInputChange(sectionId, fieldId, reader.result); showNotification("Image added! 🖼️"); };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const handleGalleryUpload = (sectionId, fieldId, e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    if (file.size > 2000000) return showNotification("Image too large! Keep under 2MB.", true);
+                    const reader = new FileReader();
+                    reader.onloadend = () => { 
+                        const currentImages = gddData[sectionId]?.[fieldId] || [];
+                        handleInputChange(sectionId, fieldId, [...currentImages, reader.result]); 
+                        showNotification("Image added to gallery! 🖼️"); 
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const removeGalleryImage = (sectionId, fieldId, index) => {
+                const currentImages = gddData[sectionId]?.[fieldId] || [];
+                const newImages = currentImages.filter((_, i) => i !== index);
+                handleInputChange(sectionId, fieldId, newImages);
+                showNotification("Image removed. 🗑️");
+            };
+
+            const showNotification = (msg, error = false) => {
+                setNotification(msg);
+                setIsError(error);
+                setTimeout(() => { setNotification(null); setIsError(false); }, 3000);
+            };
+
+            const copyToClipboard = (text) => {
+                navigator.clipboard.writeText(text);
+                showNotification("Copied to clipboard! 📋");
+            };
+
+            const generatePDF = async () => {
+                showNotification("Generating Professional Report... ⚙️");
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                const companyName = gddData.overview?.company || "Indie Dev";
+                const gameTitle = gddData.overview?.title || "Untitled Game";
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const pageHeight = doc.internal.pageSize.getHeight();
+                const MARGIN_LEFT = 25;
+                const MARGIN_RIGHT = 25;
+                const MARGIN_TOP = 35;
+                const MARGIN_BOTTOM = 25;
+                const CONTENT_WIDTH = pageWidth - MARGIN_LEFT - MARGIN_RIGHT;
+
+                const addBorder = () => {
+                    doc.setDrawColor(20); doc.setLineWidth(0.6); doc.rect(10, 10, pageWidth - 20, pageHeight - 20);
+                    doc.setLineWidth(0.2); doc.rect(12, 12, pageWidth - 24, pageHeight - 24);
+                };
+
+                addBorder();
+                if (logo) {
+                    try {
+                        const format = logo.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
+                        const logoSize = 70;
+                        doc.addImage(logo, format, (pageWidth - logoSize) / 2, 70, logoSize, logoSize);
+                    } catch (e) { console.warn("Logo error", e); }
+                }
+                doc.setFont("times", "bold"); doc.setFontSize(40); doc.setTextColor(0, 0, 0);
+                doc.text(gameTitle.toUpperCase(), pageWidth / 2, 160, { align: 'center' });
+                doc.setFontSize(20); doc.setFont("times", "italic"); doc.setTextColor(80, 80, 80);
+                doc.text("Game Design Document", pageWidth / 2, 175, { align: 'center' });
+                doc.setFontSize(14); doc.setFont("times", "normal"); doc.setTextColor(0, 0, 0);
+                doc.text(`Prepared by: ${companyName}`, pageWidth / 2, 245, { align: 'center' });
+                doc.text(`Date: ${new Date().toLocaleDateString()}`, pageWidth / 2, 255, { align: 'center' });
+
+                let pageNumber = 2;
+                const addPageLayout = () => {
+                    doc.addPage(); addBorder();
+                    doc.setFontSize(10); doc.setFont("times", "italic"); doc.setTextColor(100);
+                    doc.text(companyName, pageWidth - MARGIN_RIGHT, 20, { align: 'right' });
+                    doc.text(gameTitle, MARGIN_LEFT, 20, { align: 'left' });
+                    if (logo) { try { const format = logo.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG'; doc.addImage(logo, format, pageWidth - MARGIN_RIGHT + 2, 15, 6, 6); } catch(e) {} }
+                    doc.setDrawColor(180); doc.setLineWidth(0.1); doc.line(MARGIN_LEFT, 23, pageWidth - MARGIN_RIGHT, 23);
+                    doc.setFontSize(10); doc.setTextColor(0); doc.text(`- ${pageNumber} -`, pageWidth / 2, pageHeight - 15, { align: 'center' });
+                    pageNumber++;
+                };
+
+                let yPos = MARGIN_TOP;
+                for (let index = 0; index < GDD_SECTIONS.length; index++) {
+                    const section = GDD_SECTIONS[index];
+                    addPageLayout(); yPos = MARGIN_TOP;
+                    doc.setFont("times", "bold"); doc.setFontSize(22); doc.setTextColor(0, 0, 0);
+                    doc.text(section.title.toUpperCase(), MARGIN_LEFT, yPos);
+                    doc.setDrawColor(0); doc.setLineWidth(0.5); doc.line(MARGIN_LEFT, yPos + 2, pageWidth - MARGIN_RIGHT, yPos + 2);
+                    doc.setLineWidth(0.2); doc.line(MARGIN_LEFT, yPos + 4, pageWidth - MARGIN_RIGHT, yPos + 4);
+                    yPos += 18;
+
+                    for (const field of section.fields) {
+                        const val = gddData[section.id]?.[field.id];
+                        if (val) {
+                            if (yPos > pageHeight - MARGIN_BOTTOM - 10) { addPageLayout(); yPos = MARGIN_TOP; }
+                            doc.setFont("times", "bold"); doc.setFontSize(13); doc.setTextColor(20, 20, 20);
+                            doc.text(field.label + ":", MARGIN_LEFT, yPos);
+                            yPos += 7;
+
+                            if (field.type === 'image') {
+                                try {
+                                    const imgProps = doc.getImageProperties(val);
+                                    let pdfWidth = CONTENT_WIDTH;
+                                    let pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+                                    const maxNaturalWidthMM = imgProps.width * 0.264583;
+                                    if (maxNaturalWidthMM < CONTENT_WIDTH) { pdfWidth = maxNaturalWidthMM; pdfHeight = imgProps.height * 0.264583; }
+                                    if (yPos + pdfHeight > pageHeight - MARGIN_BOTTOM) { addPageLayout(); yPos = MARGIN_TOP; doc.setFont("times", "italic"); doc.text(`${field.label} (Cont.)`, MARGIN_LEFT, yPos); yPos += 8; }
+                                    const xOffset = MARGIN_LEFT + (CONTENT_WIDTH - pdfWidth) / 2;
+                                    const format = val.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
+                                    doc.addImage(val, format, xOffset, yPos, pdfWidth, pdfHeight);
+                                    yPos += pdfHeight + 12;
+                                } catch (err) { doc.setFontSize(10); doc.setTextColor(255, 0, 0); doc.text("[Image Error]", MARGIN_LEFT, yPos); yPos += 10; }
+                            } else if (field.type === 'image-gallery' && Array.isArray(val)) {
+                                for (let i = 0; i < val.length; i++) {
+                                    const imgData = val[i];
+                                    try {
+                                        const imgProps = doc.getImageProperties(imgData);
+                                        let pdfWidth = CONTENT_WIDTH;
+                                        let pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+                                        const maxNaturalWidthMM = imgProps.width * 0.264583;
+                                        if (maxNaturalWidthMM < CONTENT_WIDTH) { pdfWidth = maxNaturalWidthMM; pdfHeight = imgProps.height * 0.264583; }
+                                        if (yPos + pdfHeight > pageHeight - MARGIN_BOTTOM) { addPageLayout(); yPos = MARGIN_TOP; }
+                                        const xOffset = MARGIN_LEFT + (CONTENT_WIDTH - pdfWidth) / 2;
+                                        const format = imgData.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
+                                        doc.addImage(imgData, format, xOffset, yPos, pdfWidth, pdfHeight);
+                                        yPos += pdfHeight + 10;
+                                    } catch (e) {}
+                                }
+                            } else {
+                                doc.setFont("times", "normal"); doc.setFontSize(11); doc.setTextColor(30, 30, 30);
+                                const lines = doc.splitTextToSize(val, CONTENT_WIDTH);
+                                const blockHeight = lines.length * 5.5;
+                                if (yPos + blockHeight > pageHeight - MARGIN_BOTTOM) { addPageLayout(); yPos = MARGIN_TOP; }
+                                doc.text(lines, MARGIN_LEFT, yPos);
+                                yPos += blockHeight + 8;
+                            }
+                        }
+                    }
+                }
+                const safeName = gameTitle.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+                doc.save(`${safeName}_Report.pdf`);
+                showNotification("Report Exported! 📄");
+            };
+
+            const handleAiSend = async () => {
+                if (!aiInput.trim()) return;
+                
+                // CHECK FOR KEY
+                const keyToUse = userApiKey || defaultApiKey;
+                if (!keyToUse) {
+                    setShowSettings(true);
+                    return showNotification("Please enter an API Key in Settings to use AI!", true);
+                }
+
+                const userMsg = { role: 'user', text: aiInput };
+                setAiChat(prev => [...prev, userMsg]);
+                setAiInput('');
+                setIsGenerating(true);
+                try {
+                    let currentContext = "CURRENT GDD STATE:\n";
+                    GDD_SECTIONS.forEach(section => {
+                        const sectionData = gddData[section.id];
+                        if (sectionData) {
+                            Object.keys(sectionData).forEach(key => {
+                                const value = sectionData[key];
+                                if (value && typeof value === 'string' && value.length > 0 && !value.startsWith('data:image')) {
+                                    currentContext += `- ${key}: ${value.substring(0, 300)}...\n`;
+                                }
+                            });
+                        }
+                    });
+                    const history = aiChat.map(msg => ({ role: msg.role, parts: [{ text: msg.text }] }));
+                    history.push({ role: 'user', parts: [{ text: userMsg.text }] });
+                    const systemPrompt = `You are a veteran Game Designer. Goal: Help user write a world-class GDD. Context: ${currentContext}. Be enthusiastic! 🎮🔥`;
+                    
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${keyToUse}`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: history, systemInstruction: { parts: [{ text: systemPrompt }] } })
+                    });
+                    const data = await response.json();
+                    
+                    if (data.error) {
+                        throw new Error(data.error.message || "API Error");
+                    }
+
+                    const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "System Glitch. Try again.";
+                    setAiChat(prev => [...prev, { role: 'model', text: aiText }]);
+                } catch (error) { 
+                    setAiChat(prev => [...prev, { role: 'model', text: `AI Error: ${error.message}. Check your API Key.` }]); 
+                }
+                finally { setIsGenerating(false); }
+            };
+
+            const initiateAddTask = (status) => { setTaskModal({ isOpen: true, status }); setNewTaskTitle(''); };
+            const finalizeAddTask = (e) => { e?.preventDefault(); if (newTaskTitle.trim()) { setTasks([...tasks, { id: Date.now(), title: newTaskTitle, status: taskModal.status }]); setTaskModal({ isOpen: false, status: null }); setNewTaskTitle(''); showNotification("Task Added! 🚀"); } };
+            const moveTask = (taskId, newStatus) => setTasks(tasks.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
+            const deleteTask = (taskId) => setTasks(tasks.filter(t => t.id !== taskId));
+
+            const SidebarItem = ({ id, icon: Icon, label }) => (
+                <button onClick={() => setActiveTab(id)} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeTab === id ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}>
+                    <Icon size={20} /> <span className="font-medium text-sm lg:text-base">{label}</span>
+                </button>
+            );
+
+            return (
+                <div className="flex h-screen font-sans overflow-hidden">
+                    {notification && <div className={`fixed top-5 right-5 z-[60] px-6 py-3 rounded-lg shadow-xl animate-bounce flex items-center gap-2 ${isError ? 'bg-rose-600' : 'bg-indigo-600'} text-white`}>{isError ? <Icons.AlertCircle size={20} /> : <Icons.CheckCircle size={20} />} {notification}</div>}
+                    
+                    {/* Settings Modal */}
+                    {showSettings && (
+                        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-fadeIn">
+                            <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
+                                <button onClick={() => setShowSettings(false)} className="absolute top-4 right-4 text-slate-500 hover:text-white"><Icons.X size={20} /></button>
+                                <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2"><Icons.Settings className="text-indigo-500" /> App Settings</h3>
+                                <p className="text-slate-400 text-sm mb-4">Enter your Google Gemini API Key to enable AI features.</p>
+                                <div className="space-y-3">
+                                    <label className="text-xs font-bold text-slate-500 uppercase">API Key</label>
+                                    <div className="relative">
+                                        <Icons.Key className="absolute left-3 top-3.5 text-slate-500" size={16} />
+                                        <input type="password" value={userApiKey} onChange={(e) => setUserApiKey(e.target.value)} placeholder="Paste key here..." className="w-full bg-slate-950 border border-slate-700 rounded-xl py-3 pl-10 pr-4 text-white focus:ring-2 focus:ring-indigo-500 outline-none shadow-inner" />
+                                    </div>
+                                    <p className="text-xs text-slate-500">Don't have one? <a href="https://aistudio.google.com/app/apikey" target="_blank" className="text-indigo-400 hover:underline">Get a free key here</a>.</p>
+                                </div>
+                                <div className="flex justify-end mt-6">
+                                    <button onClick={() => setShowSettings(false)} className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-bold">Save & Close</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {taskModal.isOpen && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-fadeIn">
+                            <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
+                                <button onClick={() => setTaskModal({ isOpen: false, status: null })} className="absolute top-4 right-4 text-slate-500 hover:text-white"><Icons.X size={20} /></button>
+                                <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2"><Icons.Plus className="text-indigo-500" /> Add New Card</h3>
+                                <p className="text-slate-400 text-sm mb-6">Adding to <span className="text-indigo-400 font-semibold capitalize">{taskModal.status?.replace('-', ' ')}</span></p>
+                                <form onSubmit={finalizeAddTask}>
+                                    <input autoFocus type="text" value={newTaskTitle} onChange={(e) => setNewTaskTitle(e.target.value)} placeholder="What needs to be done?" className="w-full bg-slate-950 border border-slate-700 rounded-xl p-4 text-white focus:ring-2 focus:ring-indigo-500 outline-none mb-6 shadow-inner" />
+                                    <div className="flex gap-3 justify-end"><button type="button" onClick={() => setTaskModal({ isOpen: false, status: null })} className="px-4 py-2 text-slate-400 hover:text-white">Cancel</button><button type="submit" disabled={!newTaskTitle.trim()} className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-bold disabled:opacity-50">Add Card</button></div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+                    <div className="w-20 lg:w-72 flex-shrink-0 border-r border-slate-700 bg-slate-900 flex flex-col p-4">
+                        <div className="flex items-center gap-3 px-2 mb-8 mt-2">
+                            <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center shadow-lg"><Icons.Gamepad2 className="text-white" size={24} /></div>
+                            <div className="hidden lg:block"><h1 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400">GDD Master</h1><span className="text-xs text-slate-500">Pro Edition</span></div>
+                        </div>
+                        <nav className="flex-1 space-y-2 overflow-y-auto scrollbar-hide">
+                            <SidebarItem id="editor" icon={Icons.BookOpen} label="Full GDD Editor" />
+                            <SidebarItem id="scheduler" icon={Icons.Calendar} label="Task Board" />
+                            <SidebarItem id="ai" icon={Icons.Bot} label="AI Director" />
+                        </nav>
+                        <div className="pt-4 border-t border-slate-700 space-y-2">
+                            <button onClick={generatePDF} className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-lg font-medium transition-colors shadow-lg"><Icons.Download size={18} /> <span className="hidden lg:block">Export PDF</span></button>
+                        </div>
+                    </div>
+                    <div className="flex-1 overflow-y-auto bg-slate-950 relative scrollbar-thin">
+                        {activeTab === 'editor' && (
+                            <div className="max-w-5xl mx-auto p-6 lg:p-10 space-y-8">
+                                <header className="flex justify-between items-end border-b border-slate-800 pb-6">
+                                    <div><h1 className="text-3xl font-bold text-white mb-2">Game Design Document</h1><p className="text-slate-400">The blueprint for your next hit.</p></div>
+                                    <div className="flex flex-col items-center gap-2"><span className="text-xs text-slate-500 uppercase font-bold">Project Logo</span><div className="relative group"><input type="file" id="logo-upload" className="hidden" accept="image/*" onChange={handleLogoUpload} /><label htmlFor="logo-upload" className="w-20 h-20 rounded-xl border-2 border-dashed border-slate-600 flex items-center justify-center cursor-pointer hover:border-indigo-500 hover:bg-slate-800 transition-all overflow-hidden bg-slate-900">{logo ? <div className="relative w-full h-full"><img src={logo} alt="Logo" className="w-full h-full object-cover" /><div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"><Icons.Upload size={20} className="text-white"/></div></div> : <Icons.Upload size={24} className="text-slate-500" />}</label>{logo && <button onClick={() => setLogo(null)} className="absolute -top-2 -right-2 bg-rose-600 rounded-full p-1 opacity-0 group-hover:opacity-100"><Icons.XCircle size={14} /></button>}</div></div>
+                                </header>
+                                <div className="space-y-4">
+                                    {GDD_SECTIONS.map((section) => { const SIcon = section.icon; return (
+                                        <div key={section.id} className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                                            <button onClick={() => setExpandedSection(expandedSection === section.id ? null : section.id)} className="w-full flex items-center justify-between p-5 hover:bg-slate-800 transition-colors">
+                                                <div className="flex items-center gap-4"><div className={`p-2 rounded-lg ${expandedSection === section.id ? 'bg-indigo-500/20 text-indigo-400' : 'bg-slate-800 text-slate-400'}`}><SIcon size={24} /></div><div className="text-left"><h2 className="text-xl font-semibold text-slate-200">{section.title}</h2><p className="text-sm text-slate-500">{section.fields.length} fields</p></div></div>
+                                                {expandedSection === section.id ? <Icons.ChevronDown size={20} className="text-indigo-400"/> : <Icons.ChevronRight size={20} className="text-slate-500"/>}
+                                            </button>
+                                            {expandedSection === section.id && (
+                                                <div className="p-6 border-t border-slate-800 space-y-8 animate-fadeIn bg-slate-900/50">
+                                                    {section.fields.map((field) => (
+                                                        <div key={field.id} className="space-y-3 group">
+                                                            <div className="flex justify-between items-center"><label className="text-sm font-bold text-slate-300 group-hover:text-indigo-400 transition-colors flex items-center gap-2">{field.label} {field.type === 'image' && <Icons.ImageIcon size={14} className="text-emerald-400"/>}</label><button onClick={() => { setAiInput(`I need 3 creative ideas for the ${field.label}.`); setActiveTab('ai'); }} className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-indigo-500/10 px-2 py-1 rounded"><Icons.Sparkles size={12} /> AI Suggest</button></div>
+                                                            
+                                                            {field.type === 'textarea' ? 
+                                                                <textarea value={gddData[section.id]?.[field.id] || ''} onChange={(e) => handleInputChange(section.id, field.id, e.target.value)} placeholder={field.placeholder} className="w-full bg-slate-950 border border-slate-700 rounded-lg p-4 text-slate-200 focus:ring-2 focus:ring-indigo-600 transition-all min-h-[140px] text-sm leading-relaxed shadow-inner" /> 
+                                                            : field.type === 'text' ? 
+                                                                <input type="text" value={gddData[section.id]?.[field.id] || ''} onChange={(e) => handleInputChange(section.id, field.id, e.target.value)} placeholder={field.placeholder} className="w-full bg-slate-950 border border-slate-700 rounded-lg p-4 text-slate-200 focus:ring-2 focus:ring-indigo-600 transition-all shadow-inner" /> 
+                                                            : field.type === 'image' ? 
+                                                                <div className="border-2 border-dashed border-slate-700 rounded-xl p-6 hover:bg-slate-800 transition-colors bg-slate-950/50">{gddData[section.id]?.[field.id] ? <div className="relative group/image"><img src={gddData[section.id][field.id]} alt={field.label} className="max-h-80 mx-auto rounded-lg shadow-2xl object-contain border border-slate-700" /><button onClick={() => handleInputChange(section.id, field.id, null)} className="absolute top-2 right-2 bg-rose-600 text-white p-2 rounded-lg hover:bg-rose-500 shadow-lg opacity-0 group-hover/image:opacity-100"><Icons.Trash2 size={16}/></button><div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded opacity-0 group-hover/image:opacity-100 pointer-events-none">Image Ready</div></div> : <label className="cursor-pointer block text-center py-4"><input type="file" className="hidden" accept="image/*" onChange={(e) => handleSectionImageUpload(section.id, field.id, e)} /><div className="w-16 h-16 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-3 text-indigo-400"><Icons.Upload size={28} /></div><h3 className="text-slate-300 font-medium">Upload {field.label}</h3><p className="text-slate-500 text-sm mt-1">Supports PNG, JPG (Max 2MB)</p></label>}</div> 
+                                                            : field.type === 'image-gallery' ? 
+                                                                <div className="space-y-4">
+                                                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                                                        {(gddData[section.id]?.[field.id] || []).map((img, idx) => (
+                                                                            <div key={idx} className="relative group/gallery aspect-video border border-slate-700 rounded-lg overflow-hidden bg-slate-950">
+                                                                                <img src={img} alt={`Gallery ${idx}`} className="w-full h-full object-cover" />
+                                                                                <button onClick={() => removeGalleryImage(section.id, field.id, idx)} className="absolute top-1 right-1 bg-rose-600 p-1.5 rounded-full text-white opacity-0 group-hover/gallery:opacity-100 transition-opacity"><Icons.Trash2 size={14}/></button>
+                                                                            </div>
+                                                                        ))}
+                                                                        <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-700 rounded-lg aspect-video cursor-pointer hover:border-indigo-500 hover:bg-slate-800/50 transition-colors">
+                                                                            <input type="file" className="hidden" accept="image/*" onChange={(e) => handleGalleryUpload(section.id, field.id, e)} />
+                                                                            <Icons.Plus size={24} className="text-slate-500 mb-1"/>
+                                                                            <span className="text-xs text-slate-400">Add Image</span>
+                                                                        </label>
+                                                                    </div>
+                                                                </div>
+                                                            : null}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    ); })}
+                                </div>
+                            </div>
+                        )}
+                        {activeTab === 'scheduler' && (
+                            <div className="p-6 h-full flex flex-col">
+                                <header className="flex justify-between items-center mb-8"><div><h1 className="text-3xl font-bold text-white">Production Schedule</h1><p className="text-slate-400">Track progress from Concept to Gold Master.</p></div><div className="flex gap-2"><div className="text-xs text-slate-500 flex items-center gap-1"><div className="w-2 h-2 bg-rose-500 rounded-full"></div> Todo</div><div className="text-xs text-slate-500 flex items-center gap-1"><div className="w-2 h-2 bg-amber-500 rounded-full"></div> In Progress</div><div className="text-xs text-slate-500 flex items-center gap-1"><div className="w-2 h-2 bg-emerald-500 rounded-full"></div> Done</div></div></header>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-full overflow-x-auto pb-4 scrollbar-thin">
+                                    {['todo', 'in-progress', 'done'].map((status) => (
+                                        <div key={status} className="bg-slate-900 rounded-xl p-4 flex flex-col h-full border border-slate-800 shadow-xl">
+                                            <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-800"><h3 className="font-bold capitalize text-slate-300 flex items-center gap-2">{status === 'todo' && <div className="w-3 h-3 rounded-full bg-rose-500" />}{status === 'in-progress' && <div className="w-3 h-3 rounded-full bg-amber-500" />}{status === 'done' && <div className="w-3 h-3 rounded-full bg-emerald-500" />}{status.replace('-', ' ')}</h3><span className="text-xs bg-slate-800 px-3 py-1 rounded-full text-slate-400 font-mono">{tasks.filter(t => t.status === status).length}</span></div>
+                                            <div className="flex-1 space-y-3 overflow-y-auto pr-2 scrollbar-thin">{tasks.filter(t => t.status === status).map(task => (<div key={task.id} className="bg-slate-800 p-4 rounded-lg shadow-sm border border-slate-700 group hover:border-indigo-500 transition-all hover:translate-y-[-2px] hover:shadow-lg"><p className="text-sm font-medium text-slate-200 mb-3 leading-relaxed">{task.title}</p><div className="flex justify-between items-center mt-2 border-t border-slate-700/50 pt-2"><button onClick={() => deleteTask(task.id)} className="text-slate-500 hover:text-rose-400"><Icons.Trash2 size={14} /></button><div className="flex gap-1">{status !== 'todo' && <button onClick={() => moveTask(task.id, 'todo')} className="p-1.5 hover:bg-slate-700 rounded text-slate-400"><Icons.ChevronRight size={14} className="rotate-180"/></button>}{status !== 'done' && <button onClick={() => moveTask(task.id, status === 'todo' ? 'in-progress' : 'done')} className="p-1.5 hover:bg-indigo-600 bg-slate-700 rounded text-slate-300 hover:text-white"><Icons.ChevronRight size={14}/></button>}</div></div></div>))}<button onClick={() => initiateAddTask(status)} className="w-full py-4 border-2 border-dashed border-slate-700 rounded-lg text-slate-500 hover:border-indigo-500 hover:text-indigo-400 hover:bg-slate-800/50 transition-all flex items-center justify-center gap-2 text-sm font-medium group"><Icons.Plus size={16} className="group-hover:scale-110"/> Add Card</button></div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                        {activeTab === 'ai' && (
+                            <div className="h-full flex flex-col max-w-5xl mx-auto bg-slate-900 border-x border-slate-800 shadow-2xl relative">
+                                <header className="p-4 border-b border-slate-800 bg-slate-900/95 backdrop-blur z-10 flex justify-between items-center sticky top-0"><div className="flex items-center gap-3"><div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg"><Icons.Bot className="text-white" size={24} /></div><div><h2 className="font-bold text-white">Creative Director AI</h2><p className="text-xs text-emerald-400 flex items-center gap-1 font-medium"><span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Online</p></div></div><div className="flex gap-2"><button onClick={() => setShowSettings(true)} className="text-xs text-slate-400 hover:text-white flex items-center gap-1 bg-slate-800 px-3 py-1 rounded-lg border border-slate-700"><Icons.Settings size={14}/> Settings</button><button onClick={() => setAiChat([])} className="text-xs text-slate-500 hover:text-rose-400 flex items-center gap-1"><Icons.RefreshCw size={12}/> Reset</button></div></header>
+                                <div className="flex-1 overflow-y-auto p-4 space-y-6 scrollbar-thin">{aiChat.map((msg, i) => (<div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'} animate-fadeIn`}><div className={`max-w-[85%] lg:max-w-[75%] p-5 rounded-2xl shadow-md group relative ${msg.role === 'user' ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-slate-800 text-slate-200 rounded-bl-none border border-slate-700'}`}>{msg.role === 'model' && <div className="flex items-center justify-between mb-2 pb-2 border-b border-slate-700/50"><div className="flex items-center gap-2"><Icons.Bot size={14} className="text-indigo-400"/><span className="text-xs text-indigo-400 font-bold uppercase tracking-wider">Director's Feedback</span></div><button onClick={() => copyToClipboard(msg.text)} className="text-slate-500 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity" title="Copy text"><Icons.Copy size={14} /></button></div>}{msg.role === 'model' ? <MarkdownRenderer content={msg.text} /> : <p className="whitespace-pre-wrap leading-relaxed text-sm lg:text-base">{msg.text}</p>}</div></div>))}{isGenerating && <div className="flex justify-start"><div className="bg-slate-800 p-4 rounded-2xl rounded-bl-none border border-slate-700 flex items-center gap-3"><LoadingSpinner /><span className="text-slate-400 text-sm font-medium animate-pulse">Director is typing...</span></div></div>}</div>
+                                <div className="p-4 bg-slate-900 border-t border-slate-800"><div className="relative"><input type="text" value={aiInput} onChange={(e) => setAiInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAiSend()} placeholder="Ask for ideas, mechanics, lore, or motivation..." className="w-full bg-slate-950 border border-slate-700 rounded-xl py-4 pl-5 pr-14 text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 shadow-inner" /><button onClick={handleAiSend} disabled={isGenerating || !aiInput.trim()} className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"><Icons.ChevronRight size={20} /></button></div><div className="flex gap-2 mt-3 overflow-x-auto pb-2 scrollbar-hide"><button onClick={() => setAiInput("How can I monetize this game fairly?")} className="whitespace-nowrap px-4 py-2 bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 rounded-full border border-slate-700 transition-colors flex items-center gap-2"><Icons.DollarSign size={12}/> Monetization Help</button><button onClick={() => setAiInput("Analyze my Core Gameplay Loop.")} className="whitespace-nowrap px-4 py-2 bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 rounded-full border border-slate-700 transition-colors flex items-center gap-2"><Icons.Gamepad2 size={12}/> Analyze Loop</button><button onClick={() => setAiInput("Give me a pep talk!")} className="whitespace-nowrap px-4 py-2 bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 rounded-full border border-slate-700 transition-colors flex items-center gap-2">🔥 Motivation</button></div></div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
